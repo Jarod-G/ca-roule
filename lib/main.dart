@@ -1,11 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'home_controller.dart';
+import 'notifications/ride_notifier.dart';
 import 'theme.dart';
 import 'ui/home_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await RideNotifier.initializeBackground();
+  } catch (_) {
+    // Les notifications sont un bonus : l'app doit s'ouvrir quoi qu'il arrive.
+  }
   runApp(CaRouleApp(controller: HomeController()));
 }
 

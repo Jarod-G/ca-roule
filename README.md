@@ -13,7 +13,8 @@ App Android (Flutter) : tu l'ouvres et tu sais tout de suite si tu peux sortir l
 - Cherche le meilleur créneau d'ici la nuit, assez long pour ta sortie, et donne un verdict : **Vas-y.**, **Jouable.** ou **Pas aujourd'hui.**
 - Affiche la journée comme un profil d'étape, avec le créneau retenu en plein et la flamme rouge sur l'heure actuelle.
 - Le soir, passe directement au lendemain. Garde la dernière prévision pour fonctionner hors connexion.
-- Réglages : ressenti minimum, vent maximum, durée de la sortie, bruine acceptée ou non.
+- Notification quand ça roule, même app fermée : une vérification par heure en arrière-plan, une notif par jour au plus, à partir de l'heure choisie (8 h par défaut).
+- Réglages : ressenti minimum, vent maximum, durée de la sortie, bruine acceptée ou non, notifications.
 
 ## Structure
 
@@ -21,6 +22,7 @@ App Android (Flutter) : tu l'ouvres et tu sais tout de suite si tu peux sortir l
 lib/
   logic/ride_advisor.dart      notation des heures, recherche du créneau, verdict
   logic/weather_codes.dart     codes météo WMO, libellés, direction du vent
+  notifications/               tâche de fond (workmanager) et notification
   models/                      prévision Open-Meteo, réglages
   services/                    API météo, géolocalisation, stockage local
   ui/                          écran principal, profil d'étape, réglages

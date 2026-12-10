@@ -5,6 +5,8 @@ class RideSettings {
     required this.maxWind,
     required this.minHours,
     required this.drizzleOk,
+    this.notify = true,
+    this.notifyFromHour = 8,
   });
 
   static const defaults =
@@ -22,17 +24,27 @@ class RideSettings {
   /// Une petite bruine ne te fait pas peur.
   final bool drizzleOk;
 
+  /// Notification quand le verdict du jour est « Vas-y. ».
+  final bool notify;
+
+  /// Pas de notification avant cette heure.
+  final int notifyFromHour;
+
   RideSettings copyWith({
     double? minTemp,
     double? maxWind,
     int? minHours,
     bool? drizzleOk,
+    bool? notify,
+    int? notifyFromHour,
   }) =>
       RideSettings(
         minTemp: minTemp ?? this.minTemp,
         maxWind: maxWind ?? this.maxWind,
         minHours: minHours ?? this.minHours,
         drizzleOk: drizzleOk ?? this.drizzleOk,
+        notify: notify ?? this.notify,
+        notifyFromHour: notifyFromHour ?? this.notifyFromHour,
       );
 
   Map<String, dynamic> toJson() => {
@@ -40,6 +52,8 @@ class RideSettings {
         'maxWind': maxWind,
         'minHours': minHours,
         'drizzleOk': drizzleOk,
+        'notify': notify,
+        'notifyFromHour': notifyFromHour,
       };
 
   factory RideSettings.fromJson(Map<String, dynamic> json) => RideSettings(
@@ -47,5 +61,8 @@ class RideSettings {
         maxWind: (json['maxWind'] as num?)?.toDouble() ?? defaults.maxWind,
         minHours: (json['minHours'] as num?)?.toInt() ?? defaults.minHours,
         drizzleOk: json['drizzleOk'] as bool? ?? defaults.drizzleOk,
+        notify: json['notify'] as bool? ?? defaults.notify,
+        notifyFromHour:
+            (json['notifyFromHour'] as num?)?.toInt() ?? defaults.notifyFromHour,
       );
 }

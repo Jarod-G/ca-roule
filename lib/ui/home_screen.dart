@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../home_controller.dart';
 import '../logic/ride_advisor.dart';
 import '../logic/weather_codes.dart';
+import '../notifications/ride_notifier.dart';
 import '../theme.dart';
 import 'french.dart';
 import 'settings_sheet.dart';
@@ -24,7 +25,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    c.init();
+    c.init().then((_) => _syncNotifications(askPermission: true));
   }
 
   @override
@@ -84,7 +85,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _openSettings() async {
     final updated = await showSettingsSheet(context, c.settings);
-    if (updated != null) await c.updateSettings(updated);
+    if (updated == null) return;
+    final turnedOn = updated.notify && !c.settings.notify;
+    await c.updateSettings(updated);
+    await _syncNotifications(askPermission: turnedOn);
+  }
+
+  Future<void> _syncNotifications({required bool askPermission}) async {
+    try {
+      await RideNotifier.sync(c.settings, askPermission: askPermission);
+    } catch (_) {
+      // Sans notifications, l'app reste utilisable.
+    }
   }
 }
 

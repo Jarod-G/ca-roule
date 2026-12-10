@@ -33,7 +33,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -116,6 +117,36 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               value: s.drizzleOk,
               onChanged: (v) => setState(() => s = s.copyWith(drizzleOk: v)),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Me prévenir quand ça roule',
+                style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: Palette.asphalt),
+              ),
+              subtitle: Text(
+                'Une notification par jour au plus, même app fermée.',
+                style: TextStyle(color: Palette.asphalt.withValues(alpha: 0.65)),
+              ),
+              value: s.notify,
+              onChanged: (v) => setState(() => s = s.copyWith(notify: v)),
+            ),
+            if (s.notify)
+              _SliderRow(
+                title: 'Pas avant',
+                value: '${s.notifyFromHour} h',
+                slider: Slider(
+                  value: s.notifyFromHour.toDouble(),
+                  min: 6,
+                  max: 12,
+                  divisions: 6,
+                  label: '${s.notifyFromHour} h',
+                  onChanged: (v) => setState(
+                      () => s = s.copyWith(notifyFromHour: v.round())),
+                ),
+              ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -141,6 +172,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               ],
             ),
           ],
+        ),
         ),
       ),
     );
