@@ -20,7 +20,7 @@ class LocationService {
   Future<Place?> locate() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        return _lastKnown();
+        return await _lastKnown();
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -39,7 +39,7 @@ class LocationService {
       return Place(pos.latitude, pos.longitude,
           name: await _nameOf(pos.latitude, pos.longitude));
     } catch (_) {
-      return _lastKnown();
+      return await _lastKnown();
     }
   }
 

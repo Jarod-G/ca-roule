@@ -2,7 +2,7 @@ import 'package:ca_roule/home_controller.dart';
 import 'package:ca_roule/services/location_service.dart';
 import 'package:ca_roule/theme.dart';
 import 'package:ca_roule/ui/home_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
