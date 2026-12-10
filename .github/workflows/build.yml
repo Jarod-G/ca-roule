@@ -55,7 +55,8 @@ jobs:
           } > android/key.properties
 
       - name: Build
-        run: flutter build apk --release
+        # Un second essai si Gradle rate un téléchargement.
+        run: flutter build apk --release || (sleep 20 && flutter build apk --release)
 
       - name: Renommer l'APK
         run: cp build/app/outputs/flutter-apk/app-release.apk ca-roule.apk

@@ -134,7 +134,7 @@
       <h1>Vas-y.</h1>
       <p class="pitch">Ouvre l’app, et tu sais tout de suite si tu peux sortir le vélo près de chez toi, et à quelle heure.</p>
       <div class="cta">
-        <a class="download" id="download" href="https://github.com/Jarod-G/ca-roule/releases/latest/download/ca-roule.apk">
+        <a class="download" id="download" href="https://github.com/Jarod-G/ca-roule/releases">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zM5 19h14v2H5z"/></svg>
           Télécharger l’APK
         </a>
@@ -224,17 +224,21 @@
     document.getElementById("today").textContent = "Aujourd’hui, " + d;
   } catch (e) {}
 
-  // Version et taille de la dernière release, si GitHub répond.
-  fetch("https://api.github.com/repos/Jarod-G/ca-roule/releases/latest")
-    .then(r => r.ok ? r.json() : null)
-    .then(rel => {
-      if (!rel) return;
-      const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
-      if (!apk) return;
-      const mo = (apk.size / 1048576).toFixed(1).replace(".", ",");
-      const date = new Date(rel.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-      document.getElementById("meta").textContent = "Version " + rel.tag_name.replace(/^v/, "") + ", " + mo + " Mo, publiée le " + date + ". Android 7 ou plus récent.";
-      document.getElementById("download").href = apk.browser_download_url;
+  // Lien vers l'APK de la release la plus récente qui en a un
+  // (une release toute neuve attend encore son APK pendant le build).
+  fetch("https://api.github.com/repos/Jarod-G/ca-roule/releases?per_page=10")
+    .then(r => r.ok ? r.json() : [])
+    .then(releases => {
+      for (const rel of releases) {
+        if (rel.draft || rel.prerelease) continue;
+        const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
+        if (!apk) continue;
+        const mo = (apk.size / 1048576).toFixed(1).replace(".", ",");
+        const date = new Date(rel.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        document.getElementById("meta").textContent = "Version " + rel.tag_name.replace(/^v/, "") + ", " + mo + " Mo, publiée le " + date + ". Android 7 ou plus récent.";
+        document.getElementById("download").href = apk.browser_download_url;
+        return;
+      }
     })
     .catch(() => {});
 </script>
