@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ça roule ? — savoir si tu peux sortir le vélo aujourd’hui</title>
+<meta name="description" content="App Android : ouvre-la et sache tout de suite si la météo près de chez toi permet une sortie vélo, et à quelle heure.">
+<meta name="theme-color" content="#F6D31F">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Ça roule ?">
+<meta property="og:description" content="Ouvre l’app, sache si tu peux sortir le vélo aujourd’hui.">
+<meta property="og:image" content="icon.png">
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 900; font-display: swap; src: url(fonts/BarlowCondensed-Black.ttf) format("truetype"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(fonts/BarlowCondensed-Bold.ttf) format("truetype"); }
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url(fonts/Barlow-Regular.ttf) format("truetype"); }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(fonts/Barlow-SemiBold.ttf) format("truetype"); }
+
+  :root {
+    --jersey: #F6D31F;
+    --gravel: #DCD8CD;
+    --storm: #26405F;
+    --asphalt: #1E2329;
+    --chalk: #EDF1F5;
+    --flag: #D7322A;
+    --measure: 34rem;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Barlow", system-ui, sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--asphalt);
+    background: var(--gravel);
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--asphalt); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* Haut de page : l'écran de l'app, à l'échelle d'une page. */
+  .hero { background: var(--jersey); padding: 1.25rem 0 0; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: .6rem; font-weight: 600; }
+  .bar img { width: 32px; height: 32px; border-radius: 8px; }
+  .bar a { margin-left: auto; font-weight: 600; text-underline-offset: 3px; }
+  .lead { margin-top: clamp(2.5rem, 7vw, 5rem); }
+  .date { font-size: 1.125rem; opacity: .7; margin: 0 0 .25rem; }
+  h1 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: clamp(5.5rem, 22vw, 15rem);
+    line-height: .86;
+    letter-spacing: -.02em;
+    margin: 0;
+    padding-bottom: .14em;
+  }
+  .pitch { font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 600; line-height: 1.3; max-width: 30rem; margin: .5rem 0 2rem; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+  .download {
+    display: inline-flex; align-items: center; gap: .7rem;
+    background: var(--asphalt); color: var(--jersey);
+    font-weight: 600; font-size: 1.2rem; text-decoration: none;
+    padding: 1rem 1.6rem; border-radius: 14px;
+    transition: transform .15s ease;
+  }
+  .download:hover { transform: translateY(-2px); }
+  .download:active { transform: translateY(0); }
+  .download svg { width: 22px; height: 22px; }
+  .meta { font-size: 1rem; opacity: .75; }
+
+  .profile { display: block; width: 100%; height: auto; margin-top: clamp(2.5rem, 6vw, 4rem); }
+  .profile .ridge { fill: none; stroke: var(--asphalt); stroke-width: 3; stroke-linejoin: miter; }
+  .profile .slice { fill: rgba(30, 35, 41, .16); }
+  .profile .best { fill: var(--asphalt); }
+  .profile .road { stroke: var(--asphalt); stroke-width: 3; }
+  .profile .flag { fill: var(--flag); }
+  .profile .flagpole { stroke: var(--flag); stroke-width: 3; }
+  .hours { display: flex; justify-content: space-between; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1rem; color: rgba(30, 35, 41, .62); padding: .35rem 0 .6rem; }
+  .reveal { clip-path: inset(0 100% 0 0); animation: draw 1.4s cubic-bezier(.65, 0, .35, 1) .2s forwards; }
+  @keyframes draw { to { clip-path: inset(0 0 0 0); } }
+
+  /* Les trois réponses. */
+  .answers { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .answer { padding: clamp(1.75rem, 4vw, 3rem) 1.5rem; }
+  .answer h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: clamp(2.5rem, 5vw, 3.75rem); line-height: .95; margin: 0 0 .75rem; }
+  .answer p { margin: 0; max-width: 22rem; }
+  .go { background: var(--jersey); border-top: 3px solid var(--asphalt); }
+  .maybe { background: var(--gravel); border-top: 3px solid var(--asphalt); }
+  .no { background: var(--storm); color: var(--chalk); border-top: 3px solid var(--storm); }
+
+  section.block { padding: clamp(3rem, 8vw, 5.5rem) 0; }
+  .block h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: clamp(2.5rem, 6vw, 4rem); line-height: .95; margin: 0 0 1.5rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .prose p { max-width: var(--measure); margin: 0 0 1rem; }
+
+  ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; max-width: var(--measure); }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 3rem 1fr; padding: 1rem 0; border-top: 2px solid var(--asphalt); }
+  ol.steps li:last-child { border-bottom: 2px solid var(--asphalt); }
+  ol.steps li::before { content: counter(s); font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 2rem; line-height: 1; }
+  ol.steps strong { display: block; }
+
+  dl.tune { margin: 0; max-width: var(--measure); }
+  dl.tune div { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-top: 1px solid rgba(30, 35, 41, .25); }
+  dl.tune dt { font-weight: 600; }
+  dl.tune dd { margin: 0; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1.35rem; }
+
+  footer { background: var(--asphalt); color: var(--gravel); padding: 2.5rem 0; font-size: 1rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+  @media (max-width: 760px) {
+    .answers, .cols { grid-template-columns: 1fr; }
+    .cols { gap: 2.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { animation: none; clip-path: none; }
+    .download { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="bar">
+      <img src="icon.png" alt="" width="32" height="32">
+      <span>Ça roule ?</span>
+      <a href="https://github.com/Jarod-G/ca-roule">Code source</a>
+    </div>
+
+    <div class="lead">
+      <p class="date" id="today">Aujourd’hui</p>
+      <h1>Vas-y.</h1>
+      <p class="pitch">Ouvre l’app, et tu sais tout de suite si tu peux sortir le vélo près de chez toi, et à quelle heure.</p>
+      <div class="cta">
+        <a class="download" id="download" href="https://github.com/Jarod-G/ca-roule/releases/latest/download/ca-roule.apk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zM5 19h14v2H5z"/></svg>
+          Télécharger l’APK
+        </a>
+        <span class="meta" id="meta">Android 7 ou plus récent, gratuit, sans pub.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- Profil d'étape : la note de chaque heure de 6 h à 21 h, créneau retenu en plein. -->
+    <svg class="profile" viewBox="0 0 960 216" preserveAspectRatio="none" style="aspect-ratio: 960 / 216" role="img" aria-label="Exemple de profil de journée : conditions moyennes le matin, meilleur créneau de 13 h à 17 h.">
+      <g class="reveal">
+        <polygon class="slice" points="0,212 0,178 64,160 128,150 192,122 256,128 320,104 384,86 448,92 512,70 576,40 640,34 704,38 768,46 832,96 896,140 960,168 960,212"/>
+        <polygon class="best" points="448,212 448,92 512,70 576,40 640,34 704,38 704,212"/>
+        <polyline class="ridge" points="0,178 64,160 128,150 192,122 256,128 320,104 384,86 448,92 512,70 576,40 640,34 704,38 768,46 832,96 896,140 960,168"/>
+        <line class="road" x1="0" y1="212" x2="960" y2="212"/>
+      </g>
+      <line class="flagpole" x1="290" y1="22" x2="290" y2="212"/>
+      <polygon class="flag" points="290,16 306,22 290,28"/>
+    </svg>
+    <div class="hours" aria-hidden="true"><span>6 h</span><span>9 h</span><span>12 h</span><span>15 h</span><span>18 h</span><span>21 h</span></div>
+  </div>
+</header>
+
+<section class="answers" aria-label="Les trois réponses de l’app">
+  <div class="answer go">
+    <h2>Vas-y.</h2>
+    <p>Les conditions sont bonnes. L’app te donne le meilleur moment de la journée pour partir.</p>
+  </div>
+  <div class="answer maybe">
+    <h2>Jouable.</h2>
+    <p>Un peu de vent, un peu frais, une averse possible. Faisable si tu es motivé.</p>
+  </div>
+  <div class="answer no">
+    <h2>Pas aujourd’hui.</h2>
+    <p>Pluie, orage, verglas ou rafales. L’app te dit pourquoi, et ce que donne demain.</p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap cols">
+    <div class="prose">
+      <h2>Comment ça décide</h2>
+      <p>L’app récupère la météo heure par heure là où tu es : température ressentie, vent et rafales, pluie et risque d’averse, orages, neige, brouillard, et la durée du jour.</p>
+      <p>Chaque heure reçoit une note, puis l’app cherche le meilleur créneau d’ici la tombée de la nuit, assez long pour ta sortie. Le soir, elle passe directement au lendemain.</p>
+      <p>La météo vient d’<a href="https://open-meteo.com/">Open-Meteo</a>. Ta position reste sur ton téléphone, à part les coordonnées envoyées pour la prévision.</p>
+    </div>
+    <div>
+      <h2>Tes réglages</h2>
+      <dl class="tune">
+        <div><dt>Ressenti minimum</dt><dd>5°</dd></div>
+        <div><dt>Vent maximum</dt><dd>25 km/h</dd></div>
+        <div><dt>Durée de ta sortie</dt><dd>2 h</dd></div>
+        <div><dt>Bruine acceptée</dt><dd>non</dd></div>
+      </dl>
+      <p class="meta" style="margin-top:1rem">Les valeurs par défaut. Tu les changes dans l’app, le verdict suit.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" style="background: var(--jersey)">
+  <div class="wrap cols">
+    <div>
+      <h2>Installer sur ton téléphone</h2>
+    </div>
+    <ol class="steps">
+      <li><div><strong>Télécharge l’APK</strong>Depuis ton téléphone, avec le bouton en haut de la page.</div></li>
+      <li><div><strong>Ouvre le fichier</strong>Dans tes téléchargements. Android te demande d’autoriser ton navigateur à installer des applis : accepte pour cette fois.</div></li>
+      <li><div><strong>Installe, puis ouvre l’app</strong>Autorise la position approximative : c’est elle qui donne la météo de chez toi.</div></li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Ça roule ? par Jarod Gineste</span>
+    <span>Météo : <a href="https://open-meteo.com/">Open-Meteo</a>, sous licence CC BY 4.0</span>
+  </div>
+</footer>
+
+<script>
+  // Date du jour, comme dans l'app.
+  try {
+    const d = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    document.getElementById("today").textContent = "Aujourd’hui, " + d;
+  } catch (e) {}
+
+  // Version et taille de la dernière release, si GitHub répond.
+  fetch("https://api.github.com/repos/Jarod-G/ca-roule/releases/latest")
+    .then(r => r.ok ? r.json() : null)
+    .then(rel => {
+      if (!rel) return;
+      const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
+      if (!apk) return;
+      const mo = (apk.size / 1048576).toFixed(1).replace(".", ",");
+      const date = new Date(rel.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("meta").textContent = "Version " + rel.tag_name.replace(/^v/, "") + ", " + mo + " Mo, publiée le " + date + ". Android 7 ou plus récent.";
+      document.getElementById("download").href = apk.browser_download_url;
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+
+# Android
+android/key.properties
+**/*.jks
+**/*.keystore
+android/local.properties
+android/.gradle/
+android/app/.cxx/
+
+# Généré par Flutter pour les autres plateformes
+ios/
+linux/
+macos/
+windows/
+web/

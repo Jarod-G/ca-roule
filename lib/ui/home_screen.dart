@@ -1,0 +1,458 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../home_controller.dart';
+import '../logic/ride_advisor.dart';
+import '../logic/weather_codes.dart';
+import '../theme.dart';
+import 'french.dart';
+import 'settings_sheet.dart';
+import 'stage_profile.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.controller});
+  final HomeController controller;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  HomeController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    c.init();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// En revenant sur l'app, on rafraîchit si la prévision date un peu.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final f = c.forecast;
+    if (state == AppLifecycleState.resumed &&
+        (f == null || c.now.difference(f.fetchedAt).inMinutes >= 30)) {
+      c.refresh();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        final plan = c.plan;
+        final style = VerdictStyle.of(plan?.verdict);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: style.brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: AnimatedContainer(
+            duration: MediaQuery.of(context).disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 450),
+            curve: Curves.easeOut,
+            color: style.background,
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: SafeArea(
+                child: RefreshIndicator(
+                  color: Palette.asphalt,
+                  backgroundColor: Palette.jersey,
+                  onRefresh: c.refresh,
+                  child: DayView(
+                    controller: c,
+                    plan: plan,
+                    style: style,
+                    onOpenSettings: _openSettings,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openSettings() async {
+    final updated = await showSettingsSheet(context, c.settings);
+    if (updated != null) await c.updateSettings(updated);
+  }
+}
+
+class DayView extends StatelessWidget {
+  const DayView({
+    super.key,
+    required this.controller,
+    required this.plan,
+    required this.style,
+    required this.onOpenSettings,
+  });
+
+  final HomeController controller;
+  final DayPlan? plan;
+  final VerdictStyle style;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final plan = this.plan;
+    final ink = style.ink;
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      children: [
+        _TopBar(
+          place: c.place?.name ?? 'Près de chez toi',
+          approximate: c.place != null && !c.place!.fromDevice,
+          loading: c.loading,
+          style: style,
+          onOpenSettings: onOpenSettings,
+        ),
+        const SizedBox(height: 28),
+        if (plan == null)
+          _Empty(style: style, loading: c.loading, problem: c.problem)
+        else ...[
+          Text(
+            c.dayOffset == 0
+                ? 'Aujourd’hui, ${dayLabel(plan.day)}'
+                : 'Demain, ${dayLabel(plan.day)}',
+            style: TextStyle(fontSize: 17, color: style.muted),
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            header: true,
+            child: Text(
+              _word(plan, c.dayOffset),
+              style: TextStyle(
+                fontFamily: display,
+                fontWeight: FontWeight.w900,
+                fontSize: plan.verdict == Verdict.no ? 76 : 112,
+                height: 0.92,
+                letterSpacing: -1.5,
+                color: ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _windowSentence(plan),
+            style: TextStyle(
+              fontSize: 21,
+              height: 1.3,
+              fontWeight: FontWeight.w500,
+              color: ink,
+            ),
+          ),
+          const SizedBox(height: 28),
+          StageProfile(plan: plan, style: style, now: c.now),
+          const SizedBox(height: 28),
+          if (plan.conditions != null)
+            _ConditionsGrid(conditions: plan.conditions!, style: style),
+          if (plan.reasons.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            for (final r in plan.reasons)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 9, right: 10),
+                      child: Container(width: 10, height: 2, color: ink),
+                    ),
+                    Expanded(
+                      child: Text(r,
+                          style: TextStyle(fontSize: 17, color: ink, height: 1.35)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 28),
+          _OtherDay(controller: c, style: style),
+          if (c.problem != null) ...[
+            const SizedBox(height: 20),
+            Text(c.problem!, style: TextStyle(fontSize: 15, color: ink)),
+          ],
+          const SizedBox(height: 20),
+          Text(
+            'Prévisions Open-Meteo, mises à jour à ${hourLabel(c.forecast!.fetchedAt)}.',
+            style: TextStyle(fontSize: 13, color: style.muted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _word(DayPlan plan, int offset) {
+    if (plan.verdict == Verdict.no) {
+      return offset == 0 ? 'Pas aujourd’hui.' : 'Pas demain.';
+    }
+    return VerdictStyle.of(plan.verdict).word;
+  }
+
+  static String _windowSentence(DayPlan plan) {
+    if (plan.window == null) {
+      return plan.hasRideableHours
+          ? 'Aucun créneau assez long d’ici la nuit.'
+          : 'La journée de vélo est terminée.';
+    }
+    final from = hourLabel(plan.windowStart!);
+    final to = hourLabel(plan.windowEnd!);
+    return switch (plan.verdict) {
+      Verdict.go => 'Le meilleur moment : de $from à $to.',
+      Verdict.maybe => 'Le moins pire : de $from à $to.',
+      Verdict.no => 'Même le meilleur créneau, de $from à $to, reste limite.',
+    };
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.place,
+    required this.approximate,
+    required this.loading,
+    required this.style,
+    required this.onOpenSettings,
+  });
+
+  final String place;
+  final bool approximate;
+  final bool loading;
+  final VerdictStyle style;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(approximate ? Icons.location_off_outlined : Icons.place_outlined,
+            size: 20, color: style.ink),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            approximate ? '$place (position non à jour)' : place,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 17,
+              color: style.ink,
+            ),
+          ),
+        ),
+        if (loading) ...[
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2, color: style.ink),
+          ),
+        ],
+        const Spacer(),
+        IconButton(
+          tooltip: 'Tes conditions',
+          onPressed: onOpenSettings,
+          icon: Icon(Icons.tune, color: style.ink),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConditionsGrid extends StatelessWidget {
+  const _ConditionsGrid({required this.conditions, required this.style});
+
+  final Conditions conditions;
+  final VerdictStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = conditions;
+    final temp = k.tempMin.round() == k.tempMax.round()
+        ? '${k.tempMax.round()}°'
+        : '${k.tempMin.round()}–${k.tempMax.round()}°';
+    final rain = k.rainTotal < 0.1 ? '0 mm' : '${decimal(k.rainTotal)} mm';
+    final cells = [
+      _Figure(temp, 'ressenti ${k.feelsMin.round()}° au plus froid', style),
+      _Figure('${k.windMax.round()} km/h',
+          '${windFrom(k.windDirection)}, rafales ${k.gustMax.round()}', style),
+      _Figure(rain, 'risque d’averse ${k.rainChanceMax} %', style),
+      _Figure(WeatherCodes.label(k.weatherCode), 'le ciel', style,
+          icon: WeatherCodes.icon(k.weatherCode)),
+    ];
+    final line = BorderSide(color: style.faint, width: 1);
+    return Container(
+      decoration: BoxDecoration(border: Border(top: line)),
+      child: Column(
+        children: [
+          for (var row = 0; row < 2; row++)
+            Container(
+              decoration: BoxDecoration(border: Border(bottom: line)),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: cells[row * 2]),
+                    VerticalDivider(width: 1, thickness: 1, color: style.faint),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: cells[row * 2 + 1],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure(this.value, this.caption, this.style, {this.icon});
+
+  final String value;
+  final String caption;
+  final VerdictStyle style;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 22, color: style.ink),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: display,
+                    fontWeight: FontWeight.w700,
+                    fontSize: icon == null ? 34 : 24,
+                    height: 1.15,
+                    color: style.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(caption, style: TextStyle(fontSize: 14, color: style.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Le lien vers l'autre jour, avec son verdict en aperçu.
+class _OtherDay extends StatelessWidget {
+  const _OtherDay({required this.controller, required this.style});
+
+  final HomeController controller;
+  final VerdictStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final other = controller.dayOffset == 0 ? 1 : 0;
+    final plan = controller.planFor(other);
+    if (plan == null) return const SizedBox.shrink();
+    final otherStyle = VerdictStyle.of(plan.verdict);
+    final name = other == 1 ? 'Demain' : 'Aujourd’hui';
+    final detail = plan.window == null
+        ? DayView._word(plan, other)
+        : '${DayView._word(plan, other)} ${hourLabel(plan.windowStart!)}–${hourLabel(plan.windowEnd!)}';
+    return Material(
+      color: otherStyle.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: style.faint),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => controller.showDay(other),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: Row(
+            children: [
+              Text(
+                name,
+                style: TextStyle(
+                  fontFamily: display,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  color: otherStyle.ink,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  detail,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 16, color: otherStyle.ink),
+                ),
+              ),
+              Icon(Icons.chevron_right, color: otherStyle.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(
+      {required this.style, required this.loading, required this.problem});
+
+  final VerdictStyle style;
+  final bool loading;
+  final String? problem;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 60),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            loading ? 'On regarde le ciel…' : 'Pas de prévision.',
+            style: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w900,
+              fontSize: 64,
+              height: 0.95,
+              color: style.ink,
+            ),
+          ),
+          if (!loading && problem != null) ...[
+            const SizedBox(height: 16),
+            Text(problem!, style: TextStyle(fontSize: 18, color: style.ink)),
+          ],
+        ],
+      ),
+    );
+  }
+}

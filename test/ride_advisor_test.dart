@@ -1,0 +1,124 @@
+import 'package:ca_roule/logic/ride_advisor.dart';
+import 'package:ca_roule/logic/weather_codes.dart';
+import 'package:ca_roule/models/forecast.dart';
+import 'package:ca_roule/models/ride_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  final day = DateTime(2026, 12, 10);
+  final morning = DateTime(2026, 12, 10, 7);
+  const advisor = RideAdvisor(RideSettings.defaults);
+
+  HourForecast hour({
+    double temp = 16,
+    double feels = 16,
+    double wind = 8,
+    double gusts = 15,
+    double rain = 0,
+    int chance = 0,
+    int code = 1,
+  }) =>
+      HourForecast(
+        time: DateTime(2026, 12, 10, 12),
+        temperature: temp,
+        apparentTemperature: feels,
+        precipitation: rain,
+        precipitationProbability: chance,
+        weatherCode: code,
+        windSpeed: wind,
+        windGusts: gusts,
+        windDirection: 270,
+        isDay: true,
+      );
+
+  group('scoreHour', () {
+    test('une belle heure est parfaite', () {
+      expect(advisor.scoreHour(hour()), 100);
+    });
+
+    test('orage ou pluie verglaçante : zéro', () {
+      expect(advisor.scoreHour(hour(code: 95)), 0);
+      expect(advisor.scoreHour(hour(code: 66)), 0);
+    });
+
+    test('le froid sous ton seuil fait chuter la note', () {
+      expect(advisor.scoreHour(hour(temp: 2, feels: -1)),
+          lessThan(RideAdvisor.maybeThreshold));
+    });
+
+    test('le vent au-dessus du seuil pénalise', () {
+      final calm = advisor.scoreHour(hour(wind: 10));
+      final windy = advisor.scoreHour(hour(wind: 35, gusts: 60));
+      expect(windy, lessThan(calm));
+      expect(windy, lessThan(RideAdvisor.goThreshold));
+    });
+
+    test('la bruine passe si tu l’acceptes', () {
+      const tolerant =
+          RideAdvisor(RideSettings(minTemp: 5, maxWind: 25, minHours: 2, drizzleOk: true));
+      final drizzle = hour(rain: 0.2, chance: 40, code: 51);
+      expect(tolerant.scoreHour(drizzle), greaterThan(advisor.scoreHour(drizzle)));
+    });
+  });
+
+  group('plan', () {
+    test('journée douce : verdict go avec un créneau', () {
+      final f = forecastFrom(openMeteoJson(start: day));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.verdict, Verdict.go);
+      expect(plan.window, isNotNull);
+      expect(plan.windowStart!.hour, 8);
+      expect(plan.windowEnd!.hour, 18);
+      expect(plan.reasons, isEmpty);
+    });
+
+    test('pluie toute la journée : non, avec la raison', () {
+      final f = forecastFrom(
+          openMeteoJson(start: day, rain: 2, rainChance: 90, code: 63));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.verdict, Verdict.no);
+      expect(plan.reasons.any((r) => r.startsWith('Pluie')), isTrue);
+    });
+
+    test('trouve l’éclaircie de l’après-midi', () {
+      final rainyMorning = {
+        for (var h = 8; h < 13; h++)
+          h: {'precipitation': 3, 'precipitation_probability': 95, 'weather_code': 63},
+      };
+      final f = forecastFrom(openMeteoJson(start: day, overrides: rainyMorning));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.verdict, Verdict.go);
+      expect(plan.windowStart!.hour, 13);
+    });
+
+    test('les heures passées ne comptent plus', () {
+      final f = forecastFrom(openMeteoJson(start: day));
+      final plan = advisor.plan(f, day, now: DateTime(2026, 12, 10, 17, 10));
+      expect(plan.window, isNull);
+      expect(plan.verdict, Verdict.no);
+    });
+
+    test('le soir, plus de jour du tout', () {
+      final f = forecastFrom(openMeteoJson(start: day));
+      final plan = advisor.plan(f, day, now: DateTime(2026, 12, 10, 20));
+      expect(plan.hasRideableHours, isFalse);
+      expect(plan.reasons.first, contains('Plus assez de jour'));
+    });
+
+    test('le profil couvre 6 h → 21 h', () {
+      final f = forecastFrom(openMeteoJson(start: day));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.hours.first.hour.time.hour, 6);
+      expect(plan.hours.last.hour.time.hour, 21);
+    });
+  });
+
+  test('direction du vent en français', () {
+    expect(windFrom(0), 'vent du nord');
+    expect(windFrom(90), "vent d'est");
+    expect(windFrom(135), 'vent du sud-est');
+    expect(windFrom(280), "vent d'ouest");
+  });
+}
