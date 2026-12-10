@@ -55,7 +55,7 @@ class VerdictStyle {
         Verdict.no => const VerdictStyle(
             background: Palette.storm,
             ink: Palette.chalk,
-            word: 'Pas aujourd’hui.',
+            word: 'Non.',
             brightness: Brightness.dark,
           ),
         null => const VerdictStyle(

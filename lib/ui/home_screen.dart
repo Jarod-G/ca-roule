@@ -149,7 +149,7 @@ class DayView extends StatelessWidget {
               style: TextStyle(
                 fontFamily: display,
                 fontWeight: FontWeight.w900,
-                fontSize: plan.verdict == Verdict.no ? 76 : 112,
+                fontSize: 112,
                 height: 0.92,
                 letterSpacing: -1.5,
                 color: ink,
@@ -208,9 +208,6 @@ class DayView extends StatelessWidget {
   }
 
   static String _word(DayPlan plan, int offset) {
-    if (plan.verdict == Verdict.no) {
-      return offset == 0 ? 'Pas aujourd’hui.' : 'Pas demain.';
-    }
     return VerdictStyle.of(plan.verdict).word;
   }
 

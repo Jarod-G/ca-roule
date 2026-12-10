@@ -10,7 +10,7 @@ App Android (Flutter) : tu l'ouvres et tu sais tout de suite si tu peux sortir l
 
 - Récupère la météo heure par heure là où tu es ([Open-Meteo](https://open-meteo.com/), gratuit, sans clé API).
 - Note chaque heure de 0 à 100 : ressenti, vent et rafales, pluie et risque d'averse, orages, neige, verglas, brouillard, durée du jour.
-- Cherche le meilleur créneau d'ici la nuit, assez long pour ta sortie, et donne un verdict : **Vas-y.**, **Jouable.** ou **Pas aujourd'hui.**
+- Cherche le meilleur créneau d'ici la nuit, assez long pour ta sortie, et donne un verdict : **Vas-y.**, **Jouable.** ou **Non.**
 - Affiche la journée comme un profil d'étape, avec le créneau retenu en plein et la flamme rouge sur l'heure actuelle.
 - Le soir, passe directement au lendemain. Garde la dernière prévision pour fonctionner hors connexion.
 - Notification quand ça roule, même app fermée : une vérification par heure en arrière-plan, une notif par jour au plus, à partir de l'heure choisie (8 h par défaut).
