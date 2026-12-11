@@ -66,16 +66,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Scaffold(
               backgroundColor: Colors.transparent,
               body: SafeArea(
-                child: RefreshIndicator(
-                  color: Palette.asphalt,
-                  backgroundColor: Palette.jersey,
-                  onRefresh: c.refresh,
-                  child: DayView(
-                    controller: c,
-                    plan: plan,
-                    style: style,
-                    onOpenSettings: _openSettings,
-                  ),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: Palette.asphalt,
+                        backgroundColor: Palette.jersey,
+                        onRefresh: c.refresh,
+                        child: DayView(
+                          controller: c,
+                          plan: plan,
+                          style: style,
+                          onOpenSettings: _openSettings,
+                        ),
+                      ),
+                    ),
+                    // Fixée en bas : elle ne bouge pas quand on change de jour.
+                    if (plan != null)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                        decoration: BoxDecoration(
+                          border: Border(top: BorderSide(color: style.faint)),
+                        ),
+                        child: WeekStrip(
+                          plans: c.plans,
+                          selected: c.dayOffset,
+                          style: style,
+                          onSelect: c.showDay,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -184,15 +204,6 @@ class DayView extends StatelessWidget {
             const SizedBox(height: 8),
             for (final tip in plan.tips) _TipRow(tip: tip, style: style),
           ],
-          const SizedBox(height: 32),
-          _SectionTitle('La semaine', style: style),
-          const SizedBox(height: 12),
-          WeekStrip(
-            plans: c.plans,
-            selected: c.dayOffset,
-            style: style,
-            onSelect: c.showDay,
-          ),
           if (c.problem != null) ...[
             const SizedBox(height: 20),
             Text(c.problem!, style: TextStyle(fontSize: 15, color: ink)),
