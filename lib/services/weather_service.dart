@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/forecast.dart';
+
 class WeatherException implements Exception {
   const WeatherException(this.message);
   final String message;
@@ -10,7 +12,7 @@ class WeatherException implements Exception {
   String toString() => 'WeatherException: $message';
 }
 
-/// Récupère la prévision horaire sur Open-Meteo (gratuit, sans clé).
+/// Météo et qualité de l'air sur Open-Meteo (gratuit, sans clé, sans compte).
 class WeatherService {
   WeatherService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -28,18 +30,39 @@ class WeatherService {
     'is_day',
   ];
 
-  Future<Map<String, dynamic>> fetchRaw(double lat, double lon) async {
-    final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
-      'latitude': lat.toStringAsFixed(4),
-      'longitude': lon.toStringAsFixed(4),
-      'hourly': _hourly.join(','),
-      'timezone': 'auto',
-      'forecast_days': '2',
-      'wind_speed_unit': 'kmh',
-    });
-    final res = await _client.get(uri).timeout(const Duration(seconds: 12));
+  /// 7 jours de prévision, plus la veille pour savoir s'il a plu.
+  Future<Map<String, dynamic>> fetchRaw(double lat, double lon) =>
+      _get('api.open-meteo.com', '/v1/forecast', {
+        'latitude': lat.toStringAsFixed(4),
+        'longitude': lon.toStringAsFixed(4),
+        'hourly': _hourly.join(','),
+        'daily': 'sunset',
+        'timezone': 'auto',
+        'past_days': '1',
+        'forecast_days': '7',
+        'wind_speed_unit': 'kmh',
+      });
+
+  /// Indice européen de qualité de l'air et pollens.
+  Future<Map<String, dynamic>> fetchAir(double lat, double lon) =>
+      _get('air-quality-api.open-meteo.com', '/v1/air-quality', {
+        'latitude': lat.toStringAsFixed(4),
+        'longitude': lon.toStringAsFixed(4),
+        'hourly': [
+          'european_aqi',
+          for (final p in Pollen.values) p.apiKey,
+        ].join(','),
+        'timezone': 'auto',
+        'forecast_days': '7',
+      });
+
+  Future<Map<String, dynamic>> _get(
+      String host, String path, Map<String, String> query) async {
+    final res = await _client
+        .get(Uri.https(host, path, query))
+        .timeout(const Duration(seconds: 12));
     if (res.statusCode != 200) {
-      throw WeatherException('Open-Meteo a répondu ${res.statusCode}');
+      throw WeatherException('$host a répondu ${res.statusCode}');
     }
     return jsonDecode(res.body) as Map<String, dynamic>;
   }

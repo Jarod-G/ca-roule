@@ -1,14 +1,14 @@
-import 'package:ca_roule/home_controller.dart';
-import 'package:ca_roule/services/location_service.dart';
-import 'package:ca_roule/theme.dart';
-import 'package:ca_roule/ui/home_screen.dart';
+import 'package:go_velo/home_controller.dart';
+import 'package:go_velo/services/location_service.dart';
+import 'package:go_velo/theme.dart';
+import 'package:go_velo/ui/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
 void main() {
-  testWidgets('affiche le verdict, le créneau et demain', (tester) async {
+  testWidgets('affiche le verdict, le créneau, les conseils et la semaine', (tester) async {
     // Écran de téléphone assez haut pour que toute la liste soit construite.
     tester.view.physicalSize = const Size(412, 2000);
     tester.view.devicePixelRatio = 1;
@@ -36,6 +36,8 @@ void main() {
     expect(find.text('Vas-y.'), findsOneWidget);
     expect(find.text('Le meilleur moment : de 8 h à 18 h.'), findsOneWidget);
     expect(find.text('Toulouse'), findsOneWidget);
-    expect(find.text('Demain'), findsOneWidget);
+    expect(find.text('La semaine'), findsOneWidget);
+    expect(find.text('auj.'), findsOneWidget);
+    expect(find.text('Avant de partir'), findsOneWidget);
   });
 }

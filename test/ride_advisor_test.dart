@@ -1,7 +1,7 @@
-import 'package:ca_roule/logic/ride_advisor.dart';
-import 'package:ca_roule/logic/weather_codes.dart';
-import 'package:ca_roule/models/forecast.dart';
-import 'package:ca_roule/models/ride_settings.dart';
+import 'package:go_velo/logic/ride_advisor.dart';
+import 'package:go_velo/logic/weather_codes.dart';
+import 'package:go_velo/models/forecast.dart';
+import 'package:go_velo/models/ride_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -112,6 +112,94 @@ void main() {
       final plan = advisor.plan(f, day, now: morning);
       expect(plan.hours.first.hour.time.hour, 6);
       expect(plan.hours.last.hour.time.hour, 21);
+    });
+  });
+
+  group('profils de vélo et sol mouillé', () {
+    // 10,5 mm la nuit (0 h – 6 h), puis une journée sèche.
+    final wetNight = {
+      for (var h = 0; h < 7; h++) h: {'precipitation': 1.5, 'weather_code': 63},
+    };
+
+    test('en gravel, la boue fait baisser la note et le signale', () {
+      final f = forecastFrom(openMeteoJson(start: day, overrides: wetNight));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.reasons, contains(startsWith('Sol détrempé')));
+      expect(plan.tips.map((t) => t.kind), contains(TipKind.mud));
+      expect(plan.hours.firstWhere((h) => h.hour.time.hour == 8).score,
+          lessThan(100));
+    });
+
+    test('en ville, la boue ne compte pas', () {
+      const city = RideAdvisor(RideSettings(
+          minTemp: 5, maxWind: 25, minHours: 2, drizzleOk: false, bike: Bike.city));
+      final f = forecastFrom(openMeteoJson(start: day, overrides: wetNight));
+      final plan = city.plan(f, day, now: morning);
+      expect(plan.reasons.where((r) => r.startsWith('Sol détrempé')), isEmpty);
+      expect(plan.hours.firstWhere((h) => h.hour.time.hour == 8).score, 100);
+    });
+
+    test('sur route, le vent compte plus', () {
+      const road = RideAdvisor(RideSettings(
+          minTemp: 5, maxWind: 25, minHours: 2, drizzleOk: false, bike: Bike.road));
+      final breezy = hour(wind: 22, gusts: 30);
+      expect(road.scoreHour(breezy), lessThan(advisor.scoreHour(breezy)));
+    });
+  });
+
+  group('conseils', () {
+    test('vent : partir face au vent', () {
+      final f = forecastFrom(openMeteoJson(start: day, wind: 15));
+      final tip = advisor
+          .plan(f, day, now: morning)
+          .tips
+          .firstWhere((t) => t.kind == TipKind.wind);
+      expect(tip.text, contains("pars vers l'ouest"));
+    });
+
+    test('éclairage si le créneau finit près du coucher du soleil', () {
+      final f = forecastFrom(openMeteoJson(start: day));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.sunset, DateTime(2026, 12, 10, 17, 15));
+      expect(plan.tips.map((t) => t.kind), contains(TipKind.light));
+    });
+
+    test('tenue selon le ressenti', () {
+      String outfit(double feels, {int chance = 0}) => RideAdvisor.outfitFor(
+            Conditions(
+              tempMin: feels,
+              tempMax: feels,
+              feelsMin: feels,
+              windMax: 5,
+              gustMax: 10,
+              windDirection: 0,
+              rainTotal: 0,
+              rainChanceMax: chance,
+              weatherCode: 1,
+            ),
+          );
+      expect(outfit(0), startsWith('Tenue d’hiver'));
+      expect(outfit(16), startsWith('Cuissard court'));
+      expect(outfit(16, chance: 40), endsWith('veste imperméable.'));
+    });
+  });
+
+  group('qualité de l’air et pollen', () {
+    test('air dégradé : pénalité et raison', () {
+      final f = forecastFrom(openMeteoJson(start: day),
+          air: airJson(start: day, aqi: 85));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.conditions!.aqiMax, 85);
+      expect(plan.reasons, contains('Air dégradé : indice 85.'));
+      expect(plan.verdict, isNot(Verdict.go));
+    });
+
+    test('pollen élevé : conseil', () {
+      final f = forecastFrom(openMeteoJson(start: day),
+          air: airJson(start: day, pollen: {'grass_pollen': 80}));
+      final plan = advisor.plan(f, day, now: morning);
+      expect(plan.tips.map((t) => t.text),
+          contains('Pollen de graminées élevé : pense aux lunettes.'));
     });
   });
 

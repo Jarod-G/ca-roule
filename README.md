@@ -1,33 +1,40 @@
 <p align="center"><img src="docs/icon.png" width="96" alt=""></p>
 
-# Ça roule ?
+# Go Vélo
 
 App Android (Flutter) : tu l'ouvres et tu sais tout de suite si tu peux sortir le vélo près de chez toi aujourd'hui, et à quelle heure.
 
-**[Télécharger l'APK](https://github.com/Jarod-G/ca-roule/releases/latest/download/ca-roule.apk)** · [Page de l'app](https://jarod-g.github.io/ca-roule/)
+**[Télécharger l'APK](https://jarod-g.github.io/go-velo/)** · [Releases](https://github.com/Jarod-G/go-velo/releases)
 
 ## Ce que fait l'app
 
 - Récupère la météo heure par heure là où tu es ([Open-Meteo](https://open-meteo.com/), gratuit, sans clé API).
-- Note chaque heure de 0 à 100 : ressenti, vent et rafales, pluie et risque d'averse, orages, neige, verglas, brouillard, durée du jour.
+- Note chaque heure de 0 à 100 : ressenti, vent et rafales, pluie et risque d'averse, orages, neige, verglas, brouillard, durée du jour, pluie des dernières 24 h, qualité de l'air.
+- Adapte le verdict au vélo : **gravel** (la boue compte), **route** (vent et chaussée mouillée comptent plus), **ville** (plus tolérant).
 - Cherche le meilleur créneau d'ici la nuit, assez long pour ta sortie, et donne un verdict : **Vas-y.**, **Jouable.** ou **Non.**
 - Affiche la journée comme un profil d'étape, avec le créneau retenu en plein et la flamme rouge sur l'heure actuelle.
-- Le soir, passe directement au lendemain. Garde la dernière prévision pour fonctionner hors connexion.
-- Notification quand ça roule, même app fermée : une vérification par heure en arrière-plan, une notif par jour au plus, à partir de l'heure choisie (8 h par défaut).
-- Réglages : ressenti minimum, vent maximum, durée de la sortie, bruine acceptée ou non, notifications.
+- Conseils avant de partir : tenue selon le ressenti, sens de départ pour rentrer vent dans le dos, lumières si le créneau finit près du coucher du soleil, boue, pollen.
+- Aperçu des 7 prochains jours ; touche un jour pour le voir en détail.
+- Widget d'écran d'accueil avec le verdict et le créneau.
+- Notification quand c'est le moment, même app fermée : une vérification par heure en arrière-plan, une notif par jour au plus, à partir de l'heure choisie (8 h par défaut).
+
+## Données
+
+Pas de compte, pas de pub, pas de statistiques. Les réglages et la dernière prévision restent sur le téléphone. Seules les coordonnées (approximatives) sont envoyées à Open-Meteo pour obtenir la météo et la qualité de l'air. En arrière-plan, l'app réutilise la dernière position connue et ne demande pas la localisation.
 
 ## Structure
 
 ```
 lib/
-  logic/ride_advisor.dart      notation des heures, recherche du créneau, verdict
+  logic/ride_advisor.dart      notation des heures, créneau, verdict, conseils
   logic/weather_codes.dart     codes météo WMO, libellés, direction du vent
-  notifications/               tâche de fond (workmanager) et notification
-  models/                      prévision Open-Meteo, réglages
-  services/                    API météo, géolocalisation, stockage local
-  ui/                          écran principal, profil d'étape, réglages
+  models/                      prévision, qualité de l'air, réglages
+  services/                    API Open-Meteo, géolocalisation, cache local
+  background/                  tâche horaire, widget, notification
+  ui/                          écran principal, profil d'étape, semaine, réglages
   home_controller.dart         état de l'écran
-test/                          tests de la logique et de l'écran
+android/.../GoVeloWidget.kt    widget d'écran d'accueil
+test/                          tests de la logique, de l'écran, du widget
 docs/                          page de téléchargement (GitHub Pages)
 ```
 
@@ -42,12 +49,10 @@ flutter run
 ## Publier une version
 
 1. Monter `version:` dans `pubspec.yaml`.
-2. Créer et pousser un tag : `git tag v1.1.0 && git push origin v1.1.0`.
+2. Créer une release sur GitHub avec un nouveau tag (`v2.1.0`…).
 
-La CI analyse, teste, construit l'APK signé et le publie dans les Releases. La page de téléchargement pointe toujours vers la dernière release.
-
-La signature utilise les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` et `KEY_ALIAS`. Garde une copie de la clé : sans elle, les mises à jour ne s'installent plus par-dessus l'ancienne version.
+La CI analyse, teste, construit l'APK et l'ajoute à la release. La page de téléchargement pointe vers la release la plus récente qui a un APK.
 
 ## Crédits
 
-Météo : [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Polices : Barlow et Barlow Condensed (SIL Open Font License).
+Météo et qualité de l'air : [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Polices : Barlow et Barlow Condensed (SIL Open Font License).

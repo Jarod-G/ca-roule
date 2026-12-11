@@ -12,7 +12,7 @@ class CachedForecast {
   final Place place;
 }
 
-/// Réglages et dernière prévision, gardés sur le téléphone.
+/// Réglages et dernière prévision, gardés uniquement sur le téléphone.
 class SettingsStore {
   const SettingsStore();
 
@@ -44,6 +44,7 @@ class SettingsStore {
       final forecast = Forecast.fromOpenMeteo(
         json['data'] as Map<String, dynamic>,
         fetchedAt: DateTime.parse(json['fetchedAt'] as String),
+        airJson: json['air'] as Map<String, dynamic>?,
       );
       final place = Place(
         (json['lat'] as num).toDouble(),
@@ -58,12 +59,17 @@ class SettingsStore {
   }
 
   Future<void> saveForecast(
-      Map<String, dynamic> data, Place place, DateTime fetchedAt) async {
+    Map<String, dynamic> data,
+    Map<String, dynamic>? air,
+    Place place,
+    DateTime fetchedAt,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _forecastKey,
       jsonEncode({
         'data': data,
+        'air': air,
         'fetchedAt': fetchedAt.toIso8601String(),
         'lat': place.latitude,
         'lon': place.longitude,

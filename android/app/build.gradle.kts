@@ -16,7 +16,7 @@ val keystoreProperties =
 val hasReleaseKey = !keystoreProperties.isEmpty
 
 android {
-    namespace = "fr.jarodg.ca_roule"
+    namespace = "fr.jarodg.go_velo"
     // flutter_local_notifications demande au moins l'API 37.
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
@@ -29,7 +29,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "fr.jarodg.ca_roule"
+        applicationId = "fr.jarodg.go_velo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

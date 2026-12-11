@@ -43,11 +43,52 @@ class HourForecast {
   final bool isDay;
 }
 
+/// Pollens suivis par Open-Meteo (Europe, en saison), en grains/m³.
+enum Pollen {
+  alder('aulne', moderate: 30, high: 100),
+  birch('bouleau', moderate: 30, high: 100),
+  grass('graminées', moderate: 20, high: 50),
+  mugwort('armoise', moderate: 10, high: 30),
+  olive('olivier', moderate: 30, high: 100),
+  ragweed('ambroisie', moderate: 10, high: 30);
+
+  const Pollen(this.label, {required this.moderate, required this.high});
+  final String label;
+  final double moderate;
+  final double high;
+
+  String get apiKey => '${name}_pollen';
+}
+
+/// Qualité de l'air sur une heure.
+class AirHour {
+  const AirHour({this.aqi, this.pollen = const {}});
+
+  /// Indice européen : 0–20 bon, 20–40 correct, 40–60 moyen, 60–80 dégradé…
+  final int? aqi;
+  final Map<Pollen, double> pollen;
+}
+
 class Forecast {
-  const Forecast({required this.hours, required this.fetchedAt});
+  Forecast({
+    required this.hours,
+    required this.fetchedAt,
+    this.sunsets = const {},
+    this.air = const {},
+  });
 
   final List<HourForecast> hours;
   final DateTime fetchedAt;
+
+  /// Coucher du soleil, par jour (minuit local).
+  final Map<DateTime, DateTime> sunsets;
+
+  /// Qualité de l'air, par heure.
+  final Map<DateTime, AirHour> air;
+
+  late final Map<DateTime, int> _index = {
+    for (var i = 0; i < hours.length; i++) hours[i].time: i,
+  };
 
   /// Heures d'une journée donnée (date locale).
   List<HourForecast> hoursOf(DateTime day) => hours
@@ -57,8 +98,25 @@ class Forecast {
           h.time.day == day.day)
       .toList();
 
-  factory Forecast.fromOpenMeteo(Map<String, dynamic> json,
-      {required DateTime fetchedAt}) {
+  /// Pluie tombée (ou prévue) pendant les [span] heures avant [time], en mm.
+  double rainBefore(DateTime time, {int span = 24}) {
+    final i = _index[time];
+    if (i == null) return 0;
+    var total = 0.0;
+    for (var j = i - 1; j >= 0 && j >= i - span; j--) {
+      total += hours[j].precipitation;
+    }
+    return total;
+  }
+
+  DateTime? sunsetOf(DateTime day) =>
+      sunsets[DateTime(day.year, day.month, day.day)];
+
+  factory Forecast.fromOpenMeteo(
+    Map<String, dynamic> json, {
+    required DateTime fetchedAt,
+    Map<String, dynamic>? airJson,
+  }) {
     final hourly = json['hourly'] as Map<String, dynamic>;
     final times = (hourly['time'] as List).cast<String>();
 
@@ -85,6 +143,42 @@ class Forecast {
           isDay: n('is_day', i) == 1,
         ),
     ];
-    return Forecast(hours: hours, fetchedAt: fetchedAt);
+
+    final sunsets = <DateTime, DateTime>{};
+    final daily = json['daily'] as Map<String, dynamic>?;
+    if (daily != null && daily['sunset'] is List) {
+      for (final raw in (daily['sunset'] as List).whereType<String>()) {
+        final t = DateTime.parse(raw);
+        sunsets[DateTime(t.year, t.month, t.day)] = t;
+      }
+    }
+
+    return Forecast(
+      hours: hours,
+      fetchedAt: fetchedAt,
+      sunsets: sunsets,
+      air: airJson == null ? const {} : _parseAir(airJson),
+    );
+  }
+
+  static Map<DateTime, AirHour> _parseAir(Map<String, dynamic> json) {
+    final hourly = json['hourly'] as Map<String, dynamic>?;
+    if (hourly == null) return const {};
+    final times = (hourly['time'] as List).cast<String>();
+    num? v(String key, int i) {
+      final list = hourly[key] as List?;
+      return list == null || i >= list.length ? null : list[i] as num?;
+    }
+
+    return {
+      for (var i = 0; i < times.length; i++)
+        DateTime.parse(times[i]): AirHour(
+          aqi: v('european_aqi', i)?.round(),
+          pollen: {
+            for (final p in Pollen.values)
+              if (v(p.apiKey, i) != null) p: v(p.apiKey, i)!.toDouble(),
+          },
+        ),
+    };
   }
 }

@@ -59,12 +59,12 @@ jobs:
         run: flutter build apk --release || (sleep 20 && flutter build apk --release)
 
       - name: Renommer l'APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk ca-roule.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk go-velo.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ca-roule-apk
-          path: ca-roule.apk
+          name: go-velo-apk
+          path: go-velo.apk
 
       - name: Publier la release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -72,9 +72,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" ca-roule.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" go-velo.apk --clobber
           else
-            gh release create "$GITHUB_REF_NAME" ca-roule.apk \
-              --title "Ça roule ? $GITHUB_REF_NAME" \
-              --notes "Télécharge **ca-roule.apk** ci-dessous et installe-le sur ton téléphone Android."
+            gh release create "$GITHUB_REF_NAME" go-velo.apk \
+              --title "Go Vélo $GITHUB_REF_NAME" \
+              --notes "Télécharge **go-velo.apk** ci-dessous et installe-le sur ton téléphone Android."
           fi

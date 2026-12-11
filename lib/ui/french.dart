@@ -34,3 +34,12 @@ String hourLabel(DateTime d) =>
 /// « 3,5 »
 String decimal(double v, [int digits = 1]) =>
     v.toStringAsFixed(digits).replaceAll('.', ',');
+
+/// « ven. »
+String shortWeekday(DateTime d) => '${_weekdays[d.weekday - 1].substring(0, 3)}.';
+
+/// « Samedi 13 décembre »
+String capitalizedDayLabel(DateTime d) {
+  final s = dayLabel(d);
+  return s[0].toUpperCase() + s.substring(1);
+}

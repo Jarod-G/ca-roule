@@ -68,6 +68,38 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               ),
             ),
             const SizedBox(height: 20),
+            const Text(
+              'Ton vélo',
+              style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  color: Palette.asphalt),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<Bike>(
+                segments: [
+                  for (final b in Bike.values)
+                    ButtonSegment(value: b, label: Text(b.label)),
+                ],
+                selected: {s.bike},
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: Palette.asphalt,
+                  selectedForegroundColor: Palette.jersey,
+                  foregroundColor: Palette.asphalt,
+                ),
+                onSelectionChanged: (v) =>
+                    setState(() => s = s.copyWith(bike: v.first)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _bikeHint(s.bike),
+              style: TextStyle(
+                  fontSize: 14, color: Palette.asphalt.withValues(alpha: 0.65)),
+            ),
             _SliderRow(
               title: 'Ressenti minimum',
               value: '${s.minTemp.round()}°',
@@ -120,7 +152,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text(
-                'Me prévenir quand ça roule',
+                'Me prévenir quand c’est le moment',
                 style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
@@ -178,6 +210,12 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     );
   }
 }
+
+String _bikeHint(Bike bike) => switch (bike) {
+      Bike.gravel => 'La boue après la pluie compte dans le verdict.',
+      Bike.road => 'Plus exigeant sur le vent et la chaussée mouillée.',
+      Bike.city => 'Un peu plus tolérant au vent, la boue ne compte pas.',
+    };
 
 class _SliderRow extends StatelessWidget {
   const _SliderRow(

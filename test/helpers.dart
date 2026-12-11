@@ -1,4 +1,4 @@
-import 'package:ca_roule/models/forecast.dart';
+import 'package:go_velo/models/forecast.dart';
 
 /// Construit une réponse Open-Meteo de 48 h (à partir du [start], minuit),
 /// avec des conditions identiques sauf pour les heures surchargées.
@@ -11,6 +11,7 @@ Map<String, dynamic> openMeteoJson({
   int rainChance = 0,
   int code = 1,
   Map<int, Map<String, num>> overrides = const {},
+  String? sunset = '17:15',
 }) {
   final keys = <String, List<num>>{
     'temperature_2m': [],
@@ -40,10 +41,39 @@ Map<String, dynamic> openMeteoJson({
     final hour = t.hour;
     keys['is_day']!.add(o['is_day'] ?? (hour >= 8 && hour < 18 ? 1 : 0));
   }
+  String date(DateTime d) => d.toIso8601String().substring(0, 10);
   return {
     'hourly': {'time': times, ...keys},
+    if (sunset != null)
+      'daily': {
+        'time': [date(start), date(start.add(const Duration(days: 1)))],
+        'sunset': [
+          '${date(start)}T$sunset',
+          '${date(start.add(const Duration(days: 1)))}T$sunset',
+        ],
+      },
   };
 }
 
-Forecast forecastFrom(Map<String, dynamic> json) =>
-    Forecast.fromOpenMeteo(json, fetchedAt: DateTime(2026, 12, 10, 7));
+/// Réponse de l'API qualité de l'air : même indice et pollen à chaque heure.
+Map<String, dynamic> airJson({
+  required DateTime start,
+  int aqi = 15,
+  Map<String, num> pollen = const {},
+}) {
+  final times = [
+    for (var i = 0; i < 48; i++)
+      '${start.add(Duration(hours: i)).toIso8601String().substring(0, 13)}:00',
+  ];
+  return {
+    'hourly': {
+      'time': times,
+      'european_aqi': [for (final _ in times) aqi],
+      for (final e in pollen.entries) e.key: [for (final _ in times) e.value],
+    },
+  };
+}
+
+Forecast forecastFrom(Map<String, dynamic> json, {Map<String, dynamic>? air}) =>
+    Forecast.fromOpenMeteo(json,
+        fetchedAt: DateTime(2026, 12, 10, 7), airJson: air);

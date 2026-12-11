@@ -1,4 +1,4 @@
-package fr.jarodg.ca_roule
+package fr.jarodg.go_velo
 
 import io.flutter.embedding.android.FlutterActivity
 
