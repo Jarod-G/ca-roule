@@ -69,6 +69,8 @@
   .download:active { transform: translateY(0); }
   .download svg { width: 22px; height: 22px; }
   .meta { font-size: 1rem; opacity: .75; }
+  .old-phones { margin: .9rem 0 0; }
+  .old-phones a[hidden] { display: none; }
 
   .profile { display: block; width: 100%; height: auto; margin-top: clamp(2.5rem, 6vw, 4rem); }
   .profile .ridge { fill: none; stroke: var(--asphalt); stroke-width: 3; stroke-linejoin: miter; }
@@ -140,6 +142,7 @@
         </a>
         <span class="meta" id="meta">Android 7 ou plus récent, gratuit, sans pub.</span>
       </div>
+      <p class="meta old-phones"><a id="old-phones" hidden href="https://github.com/Jarod-G/go-velo/releases">Téléphone d’avant 2017 ? Prends cette version.</a></p>
     </div>
   </div>
 
@@ -234,12 +237,20 @@
     .then(releases => {
       for (const rel of releases) {
         if (rel.draft || rel.prerelease) continue;
-        const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
+        const assets = rel.assets || [];
+        const apk = assets.find(a => a.name === "go-velo.apk")
+          || assets.find(a => a.name.endsWith(".apk") && !a.name.includes("anciens"));
         if (!apk) continue;
         const mo = (apk.size / 1048576).toFixed(1).replace(".", ",");
         const date = new Date(rel.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
         document.getElementById("meta").textContent = "Version " + rel.tag_name.replace(/^v/, "") + ", " + mo + " Mo, publiée le " + date + ". Android 7 ou plus récent.";
         document.getElementById("download").href = apk.browser_download_url;
+        const old = assets.find(a => a.name === "go-velo-anciens-telephones.apk");
+        if (old) {
+          const link = document.getElementById("old-phones");
+          link.href = old.browser_download_url;
+          link.hidden = false;
+        }
         return;
       }
     })

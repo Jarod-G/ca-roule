@@ -1,7 +1,7 @@
 name: go_velo
 description: Ouvre l'app, sache tout de suite si tu peux sortir le vélo aujourd'hui.
 publish_to: 'none'
-version: 2.0.0+4
+version: 2.0.1+5
 
 environment:
   sdk: ^3.6.0
